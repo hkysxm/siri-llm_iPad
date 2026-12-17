@@ -39,7 +39,9 @@ https://raw.githubusercontent.com/SirilLM/siri-llm/main/Siri.LLM.sgmodule
 
 ### Loon Plugin
 
-https://raw.githubusercontent.com/SirilLM/siri-llm/main/Siri.LLM.lpx
+This fork adds iPadOS to the Loon system list. Subscribe with the URL below. The scripts still come from upstream. [Sync details](.github/loon-sync.md)
+
+https://raw.githubusercontent.com/hkysxm/siri-llm_iPad/main/Siri.LLM.lpx
 
 ### Quantumult X Remote Rewrite
 

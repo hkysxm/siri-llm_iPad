@@ -1,0 +1,33 @@
+name: Sync Loon iPadOS
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-loon.yml', '.github/sync-loon.mjs']
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: sync-loon-main
+
+jobs:
+  sync:
+    if: github.repository == 'hkysxm/siri-llm_iPad' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - name: Merge upstream and maintain the Loon system list
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch --no-tags https://github.com/SirilLM/siri-llm.git refs/heads/main
+          node .github/sync-loon.mjs FETCH_HEAD
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            git push origin HEAD:refs/heads/main
+          fi

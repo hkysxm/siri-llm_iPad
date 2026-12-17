@@ -39,7 +39,9 @@ https://raw.githubusercontent.com/SirilLM/siri-llm/main/Siri.LLM.sgmodule
 
 ### Loon 插件
 
-https://raw.githubusercontent.com/SirilLM/siri-llm/main/Siri.LLM.lpx
+本分支为 Loon 的系统列表补上 iPadOS。使用下面的地址订阅，脚本仍由上游提供。[自动同步说明](.github/loon-sync.md)
+
+https://raw.githubusercontent.com/hkysxm/siri-llm_iPad/main/Siri.LLM.lpx
 
 ### Quantumult X 远程重写
 

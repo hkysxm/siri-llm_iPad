@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../.github/sync-loon.mjs", import.meta.url));
+
+test("Loon 同步：保留上游更新，不重复打补丁，原生支持后停在该版本", t => {
+	const cwd = mkdtempSync(join(tmpdir(), "loon-sync-"));
+	t.after(() => rmSync(cwd, { recursive: true, force: true }));
+	const run = (...args) => execFileSync(args[0], args.slice(1), { cwd, encoding: "utf8", stdio: "pipe" }).trim();
+	const git = (...args) => run("git", ...args);
+	const sync = () => run(process.execPath, script, "upstream");
+	const head = () => git("rev-parse", "HEAD");
+	const write = (file, text) => writeFileSync(join(cwd, file), text);
+	const commit = systems => {
+		const header = "#!system=" + systems;
+		write("Siri.LLM.lpx", header + "\n");
+		write("src/module.mjs", `"${header}"\n"#!system=ios"\n`);
+		write("test/platforms.test.mjs", `check("${header}")\n`);
+		git("add", ".");
+		git("commit", "-m", systems);
+	};
+	git("init", "-b", "upstream");
+	git("config", "user.name", "Test");
+	git("config", "user.email", "test@example.com");
+	git("config", "commit.gpgsign", "false");
+	mkdirSync(join(cwd, "src"));
+	mkdirSync(join(cwd, "test"));
+	commit("iOS,macOS");
+	git("switch", "-c", "fork");
+	commit("iOS,macOS,iPadOS");
+	git("switch", "upstream");
+	write("extra", "new");
+	commit("iOS,macOS,tvOS");
+	git("switch", "fork");
+	sync();
+	assert.equal(git("show", "HEAD:extra"), "new");
+	assert.equal(git("show", "HEAD:Siri.LLM.lpx"), "#!system=iOS,macOS,tvOS,iPadOS");
+	assert.equal(git("show", "HEAD:src/module.mjs"), '"#!system=iOS,macOS,tvOS,iPadOS"\n"#!system=ios"');
+	assert.equal(git("show", "HEAD:test/platforms.test.mjs"), 'check("#!system=iOS,macOS,tvOS,iPadOS")');
+	const first = head();
+	sync();
+	assert.equal(head(), first);
+
+	git("switch", "upstream");
+	commit("iOS, IPADOS,macOS,tvOS");
+	git("switch", "fork");
+	sync();
+	assert.equal(git("diff", "upstream", "HEAD"), "");
+	const last = head();
+	git("switch", "upstream");
+	commit("iOS,macOS");
+	git("switch", "fork");
+	sync();
+	assert.equal(head(), last);
+});
